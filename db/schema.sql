@@ -1,7 +1,7 @@
 CREATE TYPE order_status AS ENUM ('pending', 'paid', 'cancelled');
 
 CREATE TABLE IF NOT EXISTS customers (
-    id UUID PRIMARY KEY DEFAULT gen_rand_uuid(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email TEXT NOT NULL UNIQUE CHECK (email <> ''),
     name TEXT NOT NULL CHECK (name <> ''),
     phone TEXT,
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS customers (
 )
 
 CREATE TABLE IF NOT EXISTS products (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     sku TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
     price_kobo INTEGER NOT NULL CHECK (price_kobo > 0),
@@ -18,5 +18,14 @@ CREATE TABLE IF NOT EXISTS products (
     category TEXT NOT NULL,
     archived_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+)
+
+CREATE TABLE IF NOT EXISTS orders (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID NOT NULL REFERENCES customers (id),
+    status order_status NOT NULL DEFAULT 'pending',
+    placed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    cancelled_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 )
