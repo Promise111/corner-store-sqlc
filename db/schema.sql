@@ -29,3 +29,12 @@ CREATE TABLE IF NOT EXISTS orders (
     cancelled_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 )
+
+CREATE TABLE IF NOT EXISTS order_items (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    order_id UUID NOT NULL REFERENCES orders (id),
+    product_id UUID NOT NULL REFERENCES products (id),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    unit_price_kobo INTEGER NOT NULL CHECK (unit_price_kobo > 0),
+    UNIQUE (order_id, product_id)
+)
