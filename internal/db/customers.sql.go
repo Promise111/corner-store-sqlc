@@ -11,6 +11,45 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createCustomer = `-- name: CreateCustomer :one
+INSERT INTO customers (email, name, phone) 
+VALUES ($1, $2, $3) 
+RETURNING id, email, name, phone, created_at, updated_at
+`
+
+type CreateCustomerParams struct {
+	Email string  `json:"email"`
+	Name  string  `json:"name"`
+	Phone *string `json:"phone"`
+}
+
+func (q *Queries) CreateCustomer(ctx context.Context, arg CreateCustomerParams) (Customer, error) {
+	row := q.db.QueryRow(ctx, createCustomer, arg.Email, arg.Name, arg.Phone)
+	var i Customer
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Phone,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const deleteCustomer = `-- name: DeleteCustomer :execrows
+DELETE FROM customers 
+WHERE id = $1
+`
+
+func (q *Queries) DeleteCustomer(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCustomer, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getCustomer = `-- name: GetCustomer :one
 SELECT id, email, name, phone, created_at, updated_at 
 FROM customers 
@@ -19,6 +58,75 @@ WHERE id = $1
 
 func (q *Queries) GetCustomer(ctx context.Context, id pgtype.UUID) (Customer, error) {
 	row := q.db.QueryRow(ctx, getCustomer, id)
+	var i Customer
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Phone,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listCustomers = `-- name: ListCustomers :many
+SELECT id, email, name, phone, created_at, updated_at 
+FROM customers 
+ORDER BY created_at DESC 
+LIMIT $2 OFFSET $1
+`
+
+type ListCustomersParams struct {
+	Offset int32 `json:"offset"`
+	Limit  int32 `json:"limit"`
+}
+
+func (q *Queries) ListCustomers(ctx context.Context, arg ListCustomersParams) ([]Customer, error) {
+	rows, err := q.db.Query(ctx, listCustomers, arg.Offset, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Customer{}
+	for rows.Next() {
+		var i Customer
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.Phone,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateCustomer = `-- name: UpdateCustomer :one
+UPDATE customers 
+SET 
+    name = COALESCE($1, name),
+    name = COALESCE($2, phone),
+    updated_at = NOW() 
+WHERE id = $3 
+RETURNING id, email, name, phone, created_at, updated_at
+`
+
+type UpdateCustomerParams struct {
+	Name  *string     `json:"name"`
+	Phone *string     `json:"phone"`
+	ID    pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) UpdateCustomer(ctx context.Context, arg UpdateCustomerParams) (Customer, error) {
+	row := q.db.QueryRow(ctx, updateCustomer, arg.Name, arg.Phone, arg.ID)
 	var i Customer
 	err := row.Scan(
 		&i.ID,

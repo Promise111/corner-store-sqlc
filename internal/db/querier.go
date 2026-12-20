@@ -11,7 +11,11 @@ import (
 )
 
 type Querier interface {
+	CreateCustomer(ctx context.Context, arg CreateCustomerParams) (Customer, error)
+	DeleteCustomer(ctx context.Context, id pgtype.UUID) (int64, error)
 	GetCustomer(ctx context.Context, id pgtype.UUID) (Customer, error)
+	ListCustomers(ctx context.Context, arg ListCustomersParams) ([]Customer, error)
+	UpdateCustomer(ctx context.Context, arg UpdateCustomerParams) (Customer, error)
 }
 
 var _ Querier = (*Queries)(nil)
