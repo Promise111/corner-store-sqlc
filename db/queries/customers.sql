@@ -7,3 +7,22 @@ RETURNING id, email, name, phone, created_at, updated_at;
 SELECT id, email, name, phone, created_at, updated_at 
 FROM customers 
 WHERE id = $1;
+
+-- name: ListCustomers :many
+SELECT id, email, name, phone, created_at, updated_at 
+FROM customers 
+ORDER BY created_at DESC 
+LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
+
+-- name: UpdateCustomer :one
+UPDATE customers 
+SET 
+    name = COALESCE(sqlc.narg('name'), name),
+    name = COALESCE(sqlc.narg('phone'), phone),
+    updated_at = NOW() 
+WHERE id = sqlc.arg('id') 
+RETURNING id, email, name, phone, created_at, updated_at;
+
+-- name: DeleteCustomer :execrows
+DELETE FROM customers 
+WHERE id = $1;
