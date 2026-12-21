@@ -24,9 +24,9 @@ LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 -- name: UpdateProduct :one
 UPDATE products 
 SET 
-    name = COALESCE(sqlc.narg('name'), name)
-    price_kobo = COALESCE(sqlc.narg('price_kobo'), price_kobo)
-    category = COALESCE(sqlc.narg('category'), category)
+    name = COALESCE(sqlc.narg('name'), name),
+    price_kobo = COALESCE(sqlc.narg('price_kobo'), price_kobo),
+    category = COALESCE(sqlc.narg('category'), category),
     updated_at = NOW()
 WHERE id = sqlc.arg('id') 
     AND archived_at IS NULL 
@@ -35,7 +35,7 @@ RETURNING id, sku, name, price_kobo, stock, category, archived_at, created_at, u
 -- name: ArchiveProduct :execrows
 UPDATE products 
 SET 
-    archived_at = NOW() 
+    archived_at = NOW(), 
     updated_at = NOW() 
 WHERE id = sqlc.arg('id') 
 AND archived_at IS NULL;
