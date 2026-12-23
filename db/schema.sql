@@ -39,3 +39,7 @@ CREATE TABLE IF NOT EXISTS order_items (
     unit_price_kobo INTEGER NOT NULL CHECK (unit_price_kobo > 0),
     UNIQUE (order_id, product_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders (customer_id);
+
+CREATE INDEX IF NOT EXISTS idx_orders_status_placed_at ON orders (status, placed_at DESC)
