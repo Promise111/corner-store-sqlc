@@ -39,3 +39,10 @@ SET
     updated_at = NOW() 
 WHERE id = sqlc.arg('id') 
 AND archived_at IS NULL;
+
+-- name: ListProductsByCategory :many
+SELECT id, sku, name, price_kobo, stock, category, archived_at, created_at, updated_at 
+FROM products 
+WHERE category = ANY(sqlc.slice('categories')) 
+AND archived_at IS NULL 
+ORDER by created_at;
