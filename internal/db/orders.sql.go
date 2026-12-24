@@ -47,7 +47,7 @@ func (q *Queries) GetOrder(ctx context.Context, id pgtype.UUID) (GetOrderRow, er
 const getOrderTotal = `-- name: GetOrderTotal :one
 SELECT 
     orders.id,
-    COALESCE(SUM(order_items.quantity::bigint * order_items.unit_price_kobo), 0) AS total_kobo 
+    COALESCE(SUM(order_items.quantity::bigint * order_items.unit_price_kobo), 0)::bigint AS total_kobo 
 FROM orders 
 LEFT JOIN order_items ON order_items.order_id = orders.id 
 WHERE orders.id = $1 
@@ -56,7 +56,7 @@ GROUP BY orders.id
 
 type GetOrderTotalRow struct {
 	ID        pgtype.UUID `json:"id"`
-	TotalKobo interface{} `json:"total_kobo"`
+	TotalKobo int64       `json:"total_kobo"`
 }
 
 func (q *Queries) GetOrderTotal(ctx context.Context, id pgtype.UUID) (GetOrderTotalRow, error) {

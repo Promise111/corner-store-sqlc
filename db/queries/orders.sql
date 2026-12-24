@@ -17,7 +17,7 @@ ORDER BY order_items.id;
 -- name: GetOrderTotal :one
 SELECT 
     orders.id,
-    COALESCE(SUM(order_items.quantity::bigint * order_items.unit_price_kobo), 0) AS total_kobo 
+    COALESCE(SUM(order_items.quantity::bigint * order_items.unit_price_kobo), 0)::bigint AS total_kobo 
 FROM orders 
 LEFT JOIN order_items ON order_items.order_id = orders.id 
 WHERE orders.id = $1 
