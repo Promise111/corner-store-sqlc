@@ -113,7 +113,7 @@ const updateCustomer = `-- name: UpdateCustomer :one
 UPDATE customers 
 SET 
     name = COALESCE($1, name),
-    name = COALESCE($2, phone),
+    phone = COALESCE($2, phone),
     updated_at = NOW() 
 WHERE id = $3 
 RETURNING id, email, name, phone, created_at, updated_at

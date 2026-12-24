@@ -137,6 +137,44 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]P
 	return items, nil
 }
 
+const listProductsByCategory = `-- name: ListProductsByCategory :many
+SELECT id, sku, name, price_kobo, stock, category, archived_at, created_at, updated_at 
+FROM products 
+WHERE category = ANY($1) 
+AND archived_at IS NULL 
+ORDER by created_at
+`
+
+func (q *Queries) ListProductsByCategory(ctx context.Context, categories []string) ([]Product, error) {
+	rows, err := q.db.Query(ctx, listProductsByCategory, categories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Product{}
+	for rows.Next() {
+		var i Product
+		if err := rows.Scan(
+			&i.ID,
+			&i.Sku,
+			&i.Name,
+			&i.PriceKobo,
+			&i.Stock,
+			&i.Category,
+			&i.ArchivedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateProduct = `-- name: UpdateProduct :one
 UPDATE products 
 SET 
