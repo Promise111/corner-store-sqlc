@@ -18,7 +18,7 @@ LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 UPDATE customers 
 SET 
     name = COALESCE(sqlc.narg('name'), name),
-    name = COALESCE(sqlc.narg('phone'), phone),
+    phone = COALESCE(sqlc.narg('phone'), phone),
     updated_at = NOW() 
 WHERE id = sqlc.arg('id') 
 RETURNING id, email, name, phone, created_at, updated_at;
