@@ -29,6 +29,12 @@ CREATE TABLE IF NOT EXISTS orders (
     paid_at TIMESTAMPTZ,
     cancelled_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    
+    CONSTRAINT orders_status_times CHECK (
+    (status = 'pending' AND paid_at IS NULL AND cancelled_at IS NULL) 
+    OR (status = 'paid' AND paid_at IS NOT NULL AND cancelled_at IS NULL) 
+    OR (status = 'cancelled' AND cancelled_at IS NOT NULL)
+)
 );
 
 CREATE TABLE IF NOT EXISTS order_items (
@@ -47,9 +53,3 @@ CREATE INDEX IF NOT EXISTS idx_orders_status_placed_at ON orders (status, placed
 CREATE INDEX IF NOT EXISTS idx_orders_items_order_id ON order_items (order_id);
 
 CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON order_items (product_id);
-
-CONSTRAINT orders_status_times CHECK (
-    (status = 'pending' AND paid_at IS NULL AND cancelled_at IS NULL) 
-    OR (status = 'paid' AND paid_at IS NOT NULL AND cancelled_at IS NULL) 
-    OR (status = 'cancelled' AND cancelled_at IS NOT NULL)
-)
