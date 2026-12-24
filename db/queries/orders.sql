@@ -26,6 +26,6 @@ GROUP BY orders.id;
 -- name: ListOrdersByStatus :many
 SELECT id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at, created_at 
 FROM orders 
-WHERE status::text = ANY(sqlc.slice('statuses')::order_status[]) 
+WHERE status = ANY(sqlc.slice('statuses')::order_status[]) 
 ORDER BY created_at DESC 
 LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
