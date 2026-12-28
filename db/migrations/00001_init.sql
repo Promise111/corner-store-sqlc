@@ -1,3 +1,4 @@
+-- +goose Up
 CREATE TYPE order_status AS ENUM ('pending', 'paid', 'cancelled');
 
 CREATE TABLE IF NOT EXISTS customers (
@@ -53,3 +54,11 @@ CREATE INDEX IF NOT EXISTS idx_orders_status_placed_at ON orders (status, placed
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
 
 CREATE INDEX IF NOT EXISTS idx_order_items_product_id ON order_items (product_id);
+
+-- +goose Down
+-- +goose Down
+DROP TABLE IF EXISTS order_items;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS customers;
+DROP TYPE IF EXISTS order_status;
