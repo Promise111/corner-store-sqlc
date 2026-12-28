@@ -56,7 +56,7 @@ UPDATE orders
 SET 
     status = 'paid', 
     paid_at = NOW(), 
-    update_at = NOW() 
+    updated_at = NOW() 
 WHERE id = $1
  AND status = 'pending';
 
