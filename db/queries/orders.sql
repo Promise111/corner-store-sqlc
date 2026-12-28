@@ -24,7 +24,7 @@ WHERE orders.id = $1
 GROUP BY orders.id;
 
 -- name: ListOrdersByStatus :many
-SELECT id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at
+SELECT id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at 
 FROM orders 
 WHERE status = ANY(sqlc.slice('statuses')::order_status[]) 
 ORDER BY placed_at DESC 
