@@ -112,7 +112,7 @@ func (q *Queries) ListOrderLines(ctx context.Context, orderID pgtype.UUID) ([]Li
 }
 
 const listOrdersByStatus = `-- name: ListOrdersByStatus :many
-SELECT id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at
+SELECT id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at 
 FROM orders 
 WHERE status = ANY($1::order_status[]) 
 ORDER BY placed_at DESC 
