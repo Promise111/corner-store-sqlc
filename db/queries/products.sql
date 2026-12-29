@@ -46,3 +46,16 @@ FROM products
 WHERE category = ANY(sqlc.slice('categories')) 
 AND archived_at IS NULL 
 ORDER by created_at;
+
+-- name: GetProductForUpdate :one
+SELECT id, sku, name, price_kobo, stock, category, archived_at, created_at, updated_at 
+FROM products 
+WHERE id = $1 
+FOR UPDATE;
+
+-- name: DecrementProductStock :execrows
+UPDATE products 
+SET 
+    stock = stock - sqlc.arg('quantity')
+FROM products 
+WHERE id = $1;
