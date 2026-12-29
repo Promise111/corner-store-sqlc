@@ -56,6 +56,15 @@ FOR UPDATE;
 -- name: DecrementProductStock :execrows
 UPDATE products 
 SET 
-    stock = stock - sqlc.arg('quantity')
-FROM products 
-WHERE id = $1;
+    stock = stock - sqlc.arg('quantity'),
+    updated_at = NOW()
+WHERE id = sqlc.arg('id')
+ AND archived_at IS NULL 
+ AND stock >= sqlc.arg('quantity');
+
+-- name: RestockProduct :execrows
+UPDATE products 
+SET 
+    stock = stock + sqlc.arg('quantity'), 
+    updated_at = NOW() 
+WHERE id = sqlc.arg('id');
