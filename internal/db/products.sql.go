@@ -71,6 +71,29 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 	return i, err
 }
 
+const decrementProductStock = `-- name: DecrementProductStock :execrows
+UPDATE products 
+SET 
+    stock = stock - $1,
+    updated_at = NOW()
+WHERE id = $2
+ AND archived_at IS NULL 
+ AND stock >= $1
+`
+
+type DecrementProductStockParams struct {
+	Quantity int32       `json:"quantity"`
+	ID       pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) DecrementProductStock(ctx context.Context, arg DecrementProductStockParams) (int64, error) {
+	result, err := q.db.Exec(ctx, decrementProductStock, arg.Quantity, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getProduct = `-- name: GetProduct :one
 SELECT id, sku, name, price_kobo, stock, category, archived_at, created_at, updated_at 
 FROM products 
@@ -79,6 +102,30 @@ WHERE id = $1
 
 func (q *Queries) GetProduct(ctx context.Context, id pgtype.UUID) (Product, error) {
 	row := q.db.QueryRow(ctx, getProduct, id)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Sku,
+		&i.Name,
+		&i.PriceKobo,
+		&i.Stock,
+		&i.Category,
+		&i.ArchivedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getProductForUpdate = `-- name: GetProductForUpdate :one
+SELECT id, sku, name, price_kobo, stock, category, archived_at, created_at, updated_at 
+FROM products 
+WHERE id = $1 
+FOR UPDATE
+`
+
+func (q *Queries) GetProductForUpdate(ctx context.Context, id pgtype.UUID) (Product, error) {
+	row := q.db.QueryRow(ctx, getProductForUpdate, id)
 	var i Product
 	err := row.Scan(
 		&i.ID,
@@ -173,6 +220,27 @@ func (q *Queries) ListProductsByCategory(ctx context.Context, categories []strin
 		return nil, err
 	}
 	return items, nil
+}
+
+const restockProduct = `-- name: RestockProduct :execrows
+UPDATE products 
+SET 
+    stock = stock + $1, 
+    updated_at = NOW() 
+WHERE id = $2
+`
+
+type RestockProductParams struct {
+	Quantity int32       `json:"quantity"`
+	ID       pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) RestockProduct(ctx context.Context, arg RestockProductParams) (int64, error) {
+	result, err := q.db.Exec(ctx, restockProduct, arg.Quantity, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const updateProduct = `-- name: UpdateProduct :one

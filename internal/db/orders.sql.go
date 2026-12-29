@@ -11,6 +11,63 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createOrder = `-- name: CreateOrder :one
+INSERT INTO orders (customer_id) 
+VALUES ($1) 
+RETURNING id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at
+`
+
+func (q *Queries) CreateOrder(ctx context.Context, customerID pgtype.UUID) (Order, error) {
+	row := q.db.QueryRow(ctx, createOrder, customerID)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.CustomerID,
+		&i.Status,
+		&i.PlacedAt,
+		&i.PaidAt,
+		&i.CancelledAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const createOrderItem = `-- name: CreateOrderItem :one
+INSERT INTO order_items (order_id, product_id, quantity, unit_price_kobo) 
+VALUES (
+    $1, 
+    $2, 
+    $3, 
+    $4 
+) 
+RETURNING id, order_id, product_id, quantity, unit_price_kobo
+`
+
+type CreateOrderItemParams struct {
+	OrderID       pgtype.UUID `json:"order_id"`
+	ProductID     pgtype.UUID `json:"product_id"`
+	Quantity      int32       `json:"quantity"`
+	UnitPriceKobo int32       `json:"unit_price_kobo"`
+}
+
+func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams) (OrderItem, error) {
+	row := q.db.QueryRow(ctx, createOrderItem,
+		arg.OrderID,
+		arg.ProductID,
+		arg.Quantity,
+		arg.UnitPriceKobo,
+	)
+	var i OrderItem
+	err := row.Scan(
+		&i.ID,
+		&i.OrderID,
+		&i.ProductID,
+		&i.Quantity,
+		&i.UnitPriceKobo,
+	)
+	return i, err
+}
+
 const getOrder = `-- name: GetOrder :one
 SELECT orders.id, orders.customer_id, orders.status, orders.placed_at, orders.paid_at, orders.cancelled_at, orders.updated_at, customers.id, customers.email, customers.name, customers.phone, customers.created_at, customers.updated_at 
 FROM orders 
@@ -40,6 +97,28 @@ func (q *Queries) GetOrder(ctx context.Context, id pgtype.UUID) (GetOrderRow, er
 		&i.Customer.Phone,
 		&i.Customer.CreatedAt,
 		&i.Customer.UpdatedAt,
+	)
+	return i, err
+}
+
+const getOrderForUpdate = `-- name: GetOrderForUpdate :one
+SELECT id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at 
+FROM orders 
+WHERE id = $1 
+FOR UPDATE
+`
+
+func (q *Queries) GetOrderForUpdate(ctx context.Context, id pgtype.UUID) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrderForUpdate, id)
+	var i Order
+	err := row.Scan(
+		&i.ID,
+		&i.CustomerID,
+		&i.Status,
+		&i.PlacedAt,
+		&i.PaidAt,
+		&i.CancelledAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -151,4 +230,40 @@ func (q *Queries) ListOrdersByStatus(ctx context.Context, arg ListOrdersByStatus
 		return nil, err
 	}
 	return items, nil
+}
+
+const markOrderCancelled = `-- name: MarkOrderCancelled :execrows
+UPDATE orders 
+SET 
+    status = 'cancelled', 
+    cancelled_at = NOW(), 
+    updated_at = NOW() 
+WHERE id = $1 AND 
+status IN ('pending', 'paid')
+`
+
+func (q *Queries) MarkOrderCancelled(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, markOrderCancelled, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const markOrderPaid = `-- name: MarkOrderPaid :execrows
+UPDATE orders 
+SET 
+    status = 'paid', 
+    paid_at = NOW(), 
+    updated_at = NOW() 
+WHERE id = $1
+ AND status = 'pending'
+`
+
+func (q *Queries) MarkOrderPaid(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, markOrderPaid, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
