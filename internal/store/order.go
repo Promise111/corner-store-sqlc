@@ -1,8 +1,10 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/Promise111/corner-store-sqlc/internal/db"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -24,6 +26,26 @@ func New(pool *pgxpool.Pool) *Store {
 }
 
 func (s *Store) PlaceOrder(ctx context.Context, customerID pgtype.UUID, lines []Line) (db.Order, error) {
+	if len(lines) == 0 {
+		return db.Order{}, fmt.Errorf("order has no lines")
+	}
+
+	for _, line := range lines {
+		if line.Quantity <= 0 {
+			return db.Order{}, fmt.Errorf("line quantity must be positive")
+		}
+	}
+
+	slices.SortFunc(lines, func(a, b Line) int {
+		return bytes.Compare(a.ProductID.Bytes[:], b.ProductID.Bytes[:])
+	})
+
+	for i := 1; i < len(lines); i++ {
+		if lines[i].ProductID == lines[i-1].ProductID {
+			return db.Order{}, fmt.Errorf("product listed twice")
+		}
+	}
+
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return db.Order{}, err
@@ -110,9 +132,13 @@ func (s *Store) CancelOrder(ctx context.Context, orderID pgtype.UUID) error {
 		}
 	}
 
-	_, err = qtx.MarkOrderCancelled(ctx, orderID)
+	n, err := qtx.MarkOrderCancelled(ctx, orderID)
 	if err != nil {
 		return err
+	}
+
+	if n == 0 {
+		fmt.Errorf()
 	}
 
 	return tx.Commit(ctx)
