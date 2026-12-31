@@ -193,15 +193,15 @@ func (q *Queries) ListOrderLines(ctx context.Context, orderID pgtype.UUID) ([]Li
 const listOrdersByStatus = `-- name: ListOrdersByStatus :many
 SELECT id, customer_id, status, placed_at, paid_at, cancelled_at, updated_at 
 FROM orders 
-WHERE status = ANY($1::order_status[]) 
+WHERE status::text = ANY($1::text[]) 
 ORDER BY placed_at DESC 
 LIMIT $3 OFFSET $2
 `
 
 type ListOrdersByStatusParams struct {
-	Statuses []OrderStatus `json:"statuses"`
-	Offset   int32         `json:"offset"`
-	Limit    int32         `json:"limit"`
+	Statuses []string `json:"statuses"`
+	Offset   int32    `json:"offset"`
+	Limit    int32    `json:"limit"`
 }
 
 func (q *Queries) ListOrdersByStatus(ctx context.Context, arg ListOrdersByStatusParams) ([]Order, error) {
