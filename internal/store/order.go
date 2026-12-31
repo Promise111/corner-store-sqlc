@@ -122,6 +122,10 @@ func (s *Store) CancelOrder(ctx context.Context, orderID pgtype.UUID) error {
 		return err
 	}
 
+	slices.SortFunc(lines, func(a, b db.ListOrderLinesRow) int {
+		return bytes.Compare(a.OrderItem.ProductID.Bytes[:], b.OrderItem.ProductID.Bytes[:])
+	})
+
 	for _, line := range lines {
 		_, err = qtx.RestockProduct(ctx, db.RestockProductParams{
 			ID:       line.OrderItem.ProductID,
@@ -138,7 +142,7 @@ func (s *Store) CancelOrder(ctx context.Context, orderID pgtype.UUID) error {
 	}
 
 	if n == 0 {
-		fmt.Errorf()
+		fmt.Errorf("order could not be cancelled")
 	}
 
 	return tx.Commit(ctx)
