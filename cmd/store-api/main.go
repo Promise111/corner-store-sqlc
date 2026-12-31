@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"github.com/Promise111/corner-store-sqlc/internal/config"
 	"github.com/Promise111/corner-store-sqlc/internal/db"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -11,7 +12,9 @@ import (
 func main() {
 	ctx := context.Background()
 
-	pool, err := pgxpool.New(ctx, "")
+	cfg := config.Load()
+
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal(err)
 	}
