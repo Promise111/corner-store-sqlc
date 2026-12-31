@@ -142,7 +142,7 @@ func (s *Store) CancelOrder(ctx context.Context, orderID pgtype.UUID) error {
 	}
 
 	if n == 0 {
-		fmt.Errorf("order could not be cancelled")
+		return fmt.Errorf("order could not be cancelled")
 	}
 
 	return tx.Commit(ctx)
